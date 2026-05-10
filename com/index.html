@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>五子棋游戏 - Gomoku</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="game-container">
+    <!-- 游戏标题 -->
+    <header class="game-header">
+      <h1 class="game-title">🎮 五子棋</h1>
+      <p class="game-subtitle">Gomoku - 经典策略对弈游戏</p>
+    </header>
+
+    <!-- 游戏主区域 -->
+    <main class="game-main">
+      <!-- 棋盘区域 -->
+      <div class="board-container">
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
+      </div>
+
+      <!-- 控制面板 -->
+      <aside class="control-panel">
+        <!-- 游戏信息 -->
+        <div class="panel-section">
+          <h2 class="panel-title">📊 游戏信息</h2>
+          <div class="game-info">
+            <div class="info-item">
+              <span class="info-label">当前玩家:</span>
+              <span class="info-value" id="currentPlayer">黑棋</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">回合数:</span>
+              <span class="info-value" id="moveCount">回合: 0</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">用时:</span>
+              <span class="info-value" id="timer">00:00</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">模式:</span>
+              <span class="info-value" id="gameMode">双人对战</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 状态消息 -->
+        <div class="panel-section">
+          <h2 class="panel-title">💬 状态</h2>
+          <div class="status-message" id="statusMessage">
+            点击"新游戏"开始游戏
+          </div>
+        </div>
+
+        <!-- 游戏控制 -->
+        <div class="panel-section">
+          <h2 class="panel-title">🎯 游戏控制</h2>
+          <div class="button-group">
+            <button class="btn btn-primary" id="newGameBtn">🎲 新游戏</button>
+            <button class="btn btn-secondary" id="undoBtn">↩️ 撤销</button>
+            <button class="btn btn-secondary" id="saveBtn">💾 保存游戏</button>
+            <button class="btn btn-secondary" id="loadBtn">📂 加载游戏</button>
+          </div>
+        </div>
+
+        <!-- 游戏设置 -->
+        <div class="panel-section">
+          <h2 class="panel-title">⚙️ 游戏设置</h2>
+          <div class="settings-group">
+            <div class="setting-item">
+              <label class="setting-label" for="gameModeSelect">游戏模式</label>
+              <select id="gameModeSelect">
+                <option value="pvp">双人对战</option>
+                <option value="pve">人机对战</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label class="setting-label" for="difficultySelect">AI难度</label>
+              <select id="difficultySelect">
+                <option value="easy">简单</option>
+                <option value="medium">中等</option>
+                <option value="hard">困难</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label class="setting-label" for="volumeSlider">音量控制</label>
+              <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.7">
+              <div class="volume-display" id="volumeDisplay">70%</div>
+            </div>
+
+            <div class="setting-item">
+              <button class="btn btn-warning" id="muteBtn">🔇 静音</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module">
+    import { Game } from './js/game.js';
+
+    // 获取UI元素
+    const uiElements = {
+      currentPlayer: document.getElementById('currentPlayer'),
+      moveCount: document.getElementById('moveCount'),
+      timer: document.getElementById('timer'),
+      gameMode: document.getElementById('gameMode'),
+      statusMessage: document.getElementById('statusMessage'),
+      newGameBtn: document.getElementById('newGameBtn'),
+      undoBtn: document.getElementById('undoBtn'),
+      saveBtn: document.getElementById('saveBtn'),
+      loadBtn: document.getElementById('loadBtn'),
+      gameModeSelect: document.getElementById('gameModeSelect'),
+      difficultySelect: document.getElementById('difficultySelect'),
+      volumeSlider: document.getElementById('volumeSlider'),
+      muteBtn: document.getElementById('muteBtn'),
+    };
+
+    // 创建游戏实例
+    const game = new Game({
+      boardSize: 15,
+      gameMode: 'pvp',
+      difficulty: 'easy'
+    });
+
+    // 初始化游戏
+    game.init('gameCanvas', uiElements);
+
+    // 自动开始新游戏
+    setTimeout(() => {
+      game.start();
+    }, 500);
+
+    // 更新音量显示
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volumeDisplay = document.getElementById('volumeDisplay');
+    
+    volumeSlider.addEventListener('input', (e) => {
+      const volume = Math.round(e.target.value * 100);
+      volumeDisplay.textContent = volume + '%';
+    });
+
+    // 初始化音量显示（从默认值或LocalStorage）
+    setTimeout(() => {
+      const settings = game.storage.loadSettings();
+      const initialVolume = Math.round((settings.volume || 0.7) * 100);
+      volumeDisplay.textContent = initialVolume + '%';
+    }, 100);
+
+    // 窗口大小改变时重新调整Canvas
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        if (game.renderer) {
+          game.renderer.resize();
+          game.render();
+        }
+      }, 250);
+    });
+
+    // 防止页面关闭时丢失游戏进度
+    window.addEventListener('beforeunload', (e) => {
+      if (game.state.moveCount > 0 && !game.state.gameOver) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    console.log('五子棋游戏已加载完成！');
+  </script>
+</body>
+</html>
